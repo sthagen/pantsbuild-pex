@@ -341,6 +341,9 @@ class VCSArtifact(Artifact):
         vcs_url = artifact_url.normalized_url
         if "@" in artifact_url.path:
             vcs_url, _, requested_revision = vcs_url.rpartition("@")
+            fragment = artifact_url.subdirectory_fragment()
+            if fragment:
+                vcs_url = "{vcs_url}#{fragment}".format(vcs_url=vcs_url, fragment=fragment)
         else:
             requested_revision = None
         return ArtifactURL.parse(vcs_url), requested_revision or None
@@ -373,8 +376,12 @@ class VCSArtifact(Artifact):
         )
 
     vcs = attr.ib()  # type: VCS.Value
-    requested_revision = attr.ib(default=None)  # type: Optional[str]
-    commit_id = attr.ib(default=None)  # type: Optional[str]
+    requested_revision = attr.ib(
+        default=None, order=lambda requested_revision: requested_revision or ""
+    )  # type: Optional[str]
+    commit_id = attr.ib(
+        default=None, order=lambda commit_id: commit_id or ""
+    )  # type: Optional[str]
 
     @property
     def is_source(self):
@@ -494,7 +501,9 @@ class LockedRequirement(object):
     pin = attr.ib()  # type: Pin
     artifact = attr.ib()  # type: Union[FileArtifact, LocalProjectArtifact, VCSArtifact]
     requires_dists = attr.ib(default=SortedTuple())  # type: SortedTuple[Requirement]
-    requires_python = attr.ib(default=None)  # type: Optional[SpecifierSet]
+    requires_python = attr.ib(
+        default=None, order=lambda requires_python: str(requires_python) if requires_python else ""
+    )  # type: Optional[SpecifierSet]
     additional_artifacts = attr.ib(
         default=SortedTuple()
     )  # type: SortedTuple[Union[FileArtifact, LocalProjectArtifact, VCSArtifact]]

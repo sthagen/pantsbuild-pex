@@ -674,13 +674,12 @@ def pdm_exported_pylock_toml(shared_integration_test_tmpdir):
                         """
                     )
                 )
-
             with open(os.path.join(chroot.work_dir, "constraints.txt"), "w") as fp:
                 fp.write(
                     dedent(
                         """\
-                        # hishel 1.0.0 breaks pdm as of 10/28/2025.
-                        hishel<1
+                        # The hishel 2.0 release breaks either pytest or tox, not sure which.
+                        hishel < 2
                         """
                     )
                 )
@@ -694,8 +693,8 @@ def pdm_exported_pylock_toml(shared_integration_test_tmpdir):
                         "run",
                         "--from",
                         "pdm>=2.24.2",
-                        "--constraints",
-                        "constraints.txt",
+                        "-c",
+                        fp.name,
                         "pdm",
                     ]
                     + list(args),

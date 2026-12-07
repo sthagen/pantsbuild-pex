@@ -1,5 +1,116 @@
 # Release Notes
 
+## 2.107.4
+
+This release fixes `pex3 lock sync` when using requirement files as the source of requirements.
+
+* Fix parsed requirement equality. (#3341)
+
+## 2.107.3
+
+This release updates vendored Pip's vendored certifi's cacert.pem to that from certifi 2026.11.20.
+
+* Update vendored Pip's CA cert bundle. (#3338)
+
+## 2.107.2
+
+This release fixes Pex requirements parsing for direct reference URL requirements containing both
+a fingerprint fragment and a trailing marker. Previously the trailing marker information was lost.
+
+* Fix requirements parsing. (#3336)
+
+## 2.107.1
+
+This release fixes handling of source distributions that utilize `#subdirectory=...`. Previously,
+dependening on more that one such source distribution from the same URL using different
+subdirectories would lead to invalid locks that picked out a single subdirectory and applied that
+to all distributions from the same source URL.
+
+* Account for subdirectory in normalized URLs. (#3329)
+
+## 2.107.0
+
+This release adds support for Pip 26.3.
+
+* Add support for Pip 26.3. (#3325)
+
+## 2.106.2
+
+This release fixes `pex3 lock export --format pep-751` package marker calculation. As pointed out by
+@gmjimenezc, packages reachable via multiple dependency paths would fail to have markers propagated
+in certain cases.
+
+* Walk all paths when calculating a package marker. (#3324)
+
+## 2.106.1
+
+This release fixes the `--venv-repository` resolver to handle resolves that also include interpreter
+constraints.
+
+* Fix `--venv-repository` to handle ICs. (#3320)
+
+## 2.106.0
+
+This release adds support for parent directory bindings to `pex --bind-resource-path` (via trailing
+`..` path segments) as well as adding support for controlling zip entry file modes via
+`pex --modes` and interpolating `{pex.env.*}` for `--inject-env` values.
+
+* Enable rules_py Pex CLI use. (#3318)
+
+## 2.105.2
+
+This release upgrades the released Pex PEX scies to CPython 3.14.10 to pick up fixes related to the
+[eMudhra incident](https://emudhra.we-have-a-problem.com/).
+
+* Upgrade CPythons. (#3313)
+
+## 2.105.1
+
+This release updates vendored Pip's vendored certifi's cacert.pem to that from certifi 2026.10.23.
+
+* Update vendored Pip's CA cert bundle. (#3311)
+
+## 2.105.0
+
+This release adds support for CPython 3.16 as it enters the alpha phase.
+
+* Support CPython 3.16. (#3309)
+
+## 2.104.2
+
+This release fixes `pex3 lock sync` for split `--style universal` locks.
+
+Previously, certain configurations would fail to sync in two ways:
+1. An exception could be raised during an internal sorting operation.
+2. The lock updates from a sync operation would only be applied to one of the splits.
+
+* Fix `pex3 lock sync` of split `--style univeral` locks. (#3307)
+
+## 2.104.1
+
+This release fixes `--venv-repository` to ignore `uv`-specific `.dist-info` metadata files. This
+fixes PEX builds from uv venvs to be reproducible when they should be. For `--rc` builds, `pexrc`
+is upgraded to `0.37.1` to pick up the equivalent fix in `pexrc`.
+
+* Fix `--venv-repository` to ignore `uv`-specific metadata files. (#3302)
+
+## 2.104.0
+
+This release adds support for Pip 26.2.2. Note that the Pip 26.2.2 release is in response to the
+security incident announced here:
+https://discuss.python.org/t/information-for-python-users-regarding-emudhra-emsign-ca-certificate-security-incident/109576
+
+In line with this, vendored Pip's vendored certifi's cacert.pem is also updated to that from
+certifi 2026.10.19.
+
+* Add support for Pip 26.2.2. (#3301)
+
+## 2.103.5
+
+This release updates vendored Pip's vendored certifi's cacert.pem to that from certifi 2026.10.18.
+
+* Update vendored Pip's CA cert bundle. (#3299)
+
 ## 2.103.4
 
 This release upgrades the minimum `pexrc` verison to 0.32.1 when using `pex --rc`. This brings

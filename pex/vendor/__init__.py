@@ -9,10 +9,12 @@ import subprocess
 import sys
 from textwrap import dedent
 
-from pex.common import Chroot, is_pyc_dir, is_pyc_file, open_zip, safe_mkdtemp, touch
+from pex.chroot import Chroot
+from pex.common import is_pyc_dir, is_pyc_file, safe_mkdtemp, touch
 from pex.exceptions import production_assert
 from pex.tracer import TRACER
 from pex.typing import TYPE_CHECKING
+from pex.zipfile import open_zip
 
 if TYPE_CHECKING:
     from typing import Iterable, Iterator, List, Optional, Sequence, Set, Text, Tuple, Union
@@ -260,10 +262,18 @@ class VendorSpec(
 #     Automated update of Pip's vendored certifi's cacert.pem to that from certifi 2026.6.17.
 # 19.) https://github.com/pex-tool/pip/commit/4f50d41b0b22e6c7444fb5914531614220468186
 #     Automated update of Pip's vendored certifi's cacert.pem to that from certifi 2026.7.22.
+# 20.) https://github.com/pex-tool/pip/commit/e8d46c2a6c8a16bedaddc1e5a4bace583d2dbead
+#     Automated update of Pip's vendored certifi's cacert.pem to that from certifi 2026.10.18.
+# 21.) https://github.com/pex-tool/pip/commit/bb2073f014d225b31c801c3ad78a7b70d4e5d6ff
+#     Automated update of Pip's vendored certifi's cacert.pem to that from certifi 2026.10.19.
+# 22.) https://github.com/pex-tool/pip/commit/2eba491dccc771479982ae390ce549454204c5fd
+#     Automated update of Pip's vendored certifi's cacert.pem to that from certifi 2026.10.23.
+# 23.) https://github.com/pex-tool/pip/commit/000c609711f6a2adf95c158fe54dacfd96fba928
+#     Automated update of Pip's vendored certifi's cacert.pem to that from certifi 2026.11.20.
 
 PIP_SPEC = VendorSpec.git(
     repo="https://github.com/pex-tool/pip",
-    commit="4f50d41b0b22e6c7444fb5914531614220468186",
+    commit="000c609711f6a2adf95c158fe54dacfd96fba928",
     project_name="pip",
     rewrite=False,
 )
@@ -320,12 +330,15 @@ def iter_vendor_specs(
     if not python_major_minor or python_major_minor == (3, 7):
         # The last version to support 3.7.
         yield VendorSpec.pinned("packaging", "24.0", import_path="packaging_24_0")
-    if not python_major_minor or python_major_minor >= (3, 8):
+    if not python_major_minor or python_major_minor == (3, 8):
         # The last version to support 3.8.
         yield VendorSpec.pinned("packaging", "26.2", import_path="packaging_26_2")
-    if not python_major_minor or python_major_minor >= (3, 9):
-        # Modern packaging for everyone else.
+    if not python_major_minor or python_major_minor == (3, 9):
+        # The last version to support 3.9.
         yield VendorSpec.pinned("packaging", "26.3", import_path="packaging_26_3")
+    if not python_major_minor or python_major_minor >= (3, 10):
+        # Modern packaging for everyone else.
+        yield VendorSpec.pinned("packaging", "26.4", import_path="packaging_26_4")
 
     # N.B.: All vendored items below are optional and may not be present in Pex distributions
     # targeting newer Pythons.

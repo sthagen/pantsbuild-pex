@@ -17,9 +17,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED
 from pex import pex_warnings
 from pex.common import (
     CopyMode,
-    ZipFileType,
     deterministic_walk,
-    open_zip,
     safe_copy,
     safe_mkdir,
     safe_mkdtemp,
@@ -36,6 +34,7 @@ from pex.exceptions import production_assert, reportable_unexpected_error_msg
 from pex.executables import chmod_plus_x, is_python_script, maybe_read_encoding_line
 from pex.installed_wheel import InstalledWheel
 from pex.interpreter import PythonInterpreter
+from pex.modes import Modes
 from pex.pep_376 import InstalledDirectory, InstalledFile, Record, create_installed_file
 from pex.pep_440 import Version
 from pex.pep_503 import ProjectName
@@ -44,6 +43,7 @@ from pex.third_party.packaging.tags import Tag
 from pex.typing import TYPE_CHECKING, cast
 from pex.venv.virtualenv import Virtualenv
 from pex.wheel import Wheel
+from pex.zipfile import ZipFileType, open_zip
 
 if TYPE_CHECKING:
     from typing import (  # noqa
@@ -51,6 +51,7 @@ if TYPE_CHECKING:
         Callable,
         DefaultDict,
         Dict,
+        FrozenSet,
         Iterable,
         Iterator,
         List,
@@ -63,8 +64,6 @@ if TYPE_CHECKING:
     )
 
     import attr  # vendor:skip
-
-    from pex.installed_wheel import InstalledWheel  # noqa
 else:
     from pex.third_party import attr
 
@@ -632,6 +631,7 @@ def repack(
     dest_dir,  # type: str
     use_system_time=False,  # type: bool
     compress=True,  # type: bool
+    modes=Modes(),  # type: Optional[Modes]
     override_wheel_file_name=None,  # type: Optional[str]
 ):
     # type: (...) -> str
@@ -640,6 +640,7 @@ def repack(
         destination=dest_dir,
         use_system_time=use_system_time,
         compress=compress,
+        modes=modes,
         override_wheel_file_name=override_wheel_file_name,
     )
 
@@ -748,6 +749,7 @@ def create_whl(
     compile=False,  # type: bool
     use_system_time=False,  # type: bool
     compress=True,  # type: bool
+    modes=Modes(),  # type: Optional[Modes]
     override_wheel_file_name=None,  # type: Optional[str]
 ):
     # type: (...) -> str
@@ -773,7 +775,9 @@ def create_whl(
         raise AssertionError(reportable_unexpected_error_msg())
 
     wheel_path = os.path.join(destination, whl_file_name)
-    with open_zip(wheel_path, "w", compression=ZIP_DEFLATED if compress else ZIP_STORED) as zip_fp:
+    with open_zip(
+        wheel_path, "w", compression=ZIP_DEFLATED if compress else ZIP_STORED, modes=modes
+    ) as zip_fp:
         if use_system_time and wheel_to_create.zip_metadata:
             for zip_entry_info in wheel_to_create.zip_metadata:
                 src = os.path.join(whl_chroot, zip_entry_info.filename)
@@ -978,6 +982,16 @@ def install_wheel(
     pex_info_dir_relpath = wheel.pex_metadata_path()
     installer_relpath = wheel.metadata_path("INSTALLER")
     requested_relpath = wheel.metadata_path("REQUESTED")
+    ignored_relpaths = frozenset(
+        (
+            # These are undocumented files used by uv to track wheels linked out of its cache. We
+            # run across these when resolving from a `--venv-repository` and ignore them since they
+            # can contain variable metadata that is private to uv and otherwise un-needed and can
+            # lead to unstable wheel contents.
+            wheel.metadata_path("uv_build.json"),
+            wheel.metadata_path("uv_cache.json"),
+        )
+    )  # type: FrozenSet[str]
     zip_metadata_relpath = wheel.pex_metadata_path(ZipMetadata.FILENAME)
 
     installed_files = []  # type: List[Union[InstalledFile, InstalledDirectory]]
@@ -1002,6 +1016,8 @@ def install_wheel(
             continue
         if installed_file.path in (installer_relpath, requested_relpath, zip_metadata_relpath):
             # We'll generate these metadata files below as needed.
+            continue
+        if installed_file.path in ignored_relpaths:
             continue
 
         if not compile and installed_file.path.endswith(".pyc"):

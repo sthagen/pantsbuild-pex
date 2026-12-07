@@ -109,18 +109,6 @@ def test_basic(
             re_flags=re.DOTALL | re.MULTILINE,
         )
         return
-    if PY_VER >= (3, 16):
-        result.assert_failure(
-            expected_error_re=(
-                r".*"
-                r"^Failed to build 1 scie:$"
-                r".*"
-                r"^Provider: No released assets found for release [0-9]{{8}} Python {version} "
-                r"of flavor install_only\.$".format(version=".".join(map(str, PY_VER)))
-            ),
-            re_flags=re.DOTALL | re.MULTILINE,
-        )
-        return
     result.assert_success()
 
     scie = os.path.join(str(tmpdir), "cowsay")
@@ -369,7 +357,7 @@ def test_specified_science_binary(tmpdir):
             "--scie",
             "lazy",
             "--scie-python-version",
-            "3.10",
+            "3.11",
             "-o",
             scie,
             "--scie-science-binary",
@@ -512,7 +500,7 @@ def test_pex_pex_scie(
             "--scie",
             "lazy",
             "--scie-python-version",
-            "3.10",
+            "3.11",
             "-o",
             pex,
         ]
@@ -1351,7 +1339,7 @@ def test_free_threaded_scie_auto_detected(tmpdir):
             "--scie-pbs-free-threaded",
             # N.B.: Exercise selection of old free-threaded -full builds.
             "--scie-pbs-release",
-            "20260310",
+            "20261201",
             "-o",
             free_threaded_python,
         ]
